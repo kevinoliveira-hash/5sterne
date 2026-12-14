@@ -5,7 +5,8 @@
   let language = "en";
   let activeCategory = "mains";
 
-  const menuGrid = document.getElementById("menuGrid");
+  const menuSections = document.getElementById("menuSections");
+  const categoryTabs = document.getElementById("categoryTabs");
   const cartDrawer = document.getElementById("cartDrawer");
   const cartOverlay = document.getElementById("cartOverlay");
   const checkoutModal = document.getElementById("checkoutModal");
@@ -19,9 +20,14 @@
   function t(key) { return window.SterneTranslations[language][key] || key; }
   function productName(product) { return language === "pt" ? product.namePt : product.name; }
   function productDescription(product) { return language === "pt" ? product.descriptionPt : product.description; }
+  function categoryLabel(category) {
+    const key = category === "mains" ? "categoryMains" : category === "sobremesa" ? "categoryDesserts" : "categoryDrinks";
+    return t(key);
+  }
 
   function applyTranslations() {
     document.documentElement.lang = language;
+    categoryTabs.setAttribute("aria-label", t("menuCategories"));
     document.querySelectorAll("[data-i18n]").forEach(node => {
       const key = node.dataset.i18n;
       const translation = window.SterneTranslations[language][key];
@@ -40,32 +46,61 @@
   }
 
   function renderMenu() {
-    const items = menu.filter(product => product.category === activeCategory);
-    menuGrid.innerHTML = items.map(product => {
-      const description = productDescription(product);
-      const imageShape = product.category === "drinks" ? "drink" : "food";
-      const image = product.image
-        ? `<img src="${product.image}" alt="${productName(product)}" loading="lazy" width="${product.imageWidth}" height="${product.imageHeight}" decoding="async">`
-        : `<img class="placeholder-logo" src="public/images/5sterne-logo.png" alt="" aria-hidden="true" loading="lazy" width="640" height="640" decoding="async">`;
-      const statusClass = product.available
-        ? config.menuConfirmed ? "" : " pending-confirmation"
-        : " sold-out";
-      const availabilityText = product.available
-        ? config.menuConfirmed ? t("inStock") : t("availabilityUnconfirmed")
-        : t("soldOut");
-      return `<article class="product-card">
-        <div class="product-image ${imageShape}">${image}<span class="status${statusClass}">${availabilityText}</span></div>
-        <div class="product-info">
-          <h3>${productName(product)}</h3>
-          ${description ? `<p class="product-description">${description}</p>` : `<p class="product-description"></p>`}
-          <div class="product-bottom">
-            <span class="product-price">${formatMoney(product.price)}</span>
-            <button class="add-button" type="button" data-add="${product.id}" ${product.available ? "" : "disabled"}>${t("add")}</button>
-          </div>
-          <button class="allergen-link" type="button" data-allergen="${product.id}" aria-label="${t("allergensInfo")}">${t("allergensInfo")}</button>
-        </div>
-      </article>`;
-    }).join("");
+    const categories = ["mains", "sobremesa", "drinks"].map(category => ({
+      category,
+      products: menu.filter(product => product.category === category && String(product.image || "").trim())
+    })).filter(group => group.products.length);
+
+    categoryTabs.querySelectorAll(".category-tab").forEach(tab => {
+      const visible = categories.some(group => group.category === tab.dataset.category);
+      tab.hidden = !visible;
+      tab.classList.toggle("active", tab.dataset.category === activeCategory && visible);
+      tab.setAttribute("aria-pressed", tab.dataset.category === activeCategory && visible ? "true" : "false");
+    });
+
+    if (!categories.some(group => group.category === activeCategory)) activeCategory = categories[0].category;
+    menuSections.innerHTML = categories.map(group => `
+      <section class="category-section" id="category-${group.category}" data-menu-category="${group.category}" aria-label="${categoryLabel(group.category)}">
+        <h3 class="category-heading">${categoryLabel(group.category)}</h3>
+        <div class="menu-grid">${group.products.map(product => {
+          const description = productDescription(product);
+          const imageShape = product.category === "drinks" ? "drink" : "food";
+          return `<article class="product-card">
+            <div class="product-info">
+              <h4>${productName(product)}</h4>
+              ${description ? `<p class="product-description">${description}</p>` : ""}
+              <span class="product-price">${formatMoney(product.price)}</span>
+            </div>
+            <div class="product-image ${imageShape}">
+              <img src="${product.image}" alt="${productName(product)}" loading="lazy" width="${product.imageWidth}" height="${product.imageHeight}" decoding="async">
+              <button class="add-button" type="button" data-add="${product.id}" aria-label="${t("add")} ${productName(product)}" ${product.available ? "" : "disabled"}>+</button>
+            </div>
+          </article>`;
+        }).join("")}</div>
+      </section>`).join("");
+    updateActiveCategory();
+  }
+
+  function updateActiveCategory() {
+    const sections = Array.from(menuSections.querySelectorAll("[data-menu-category]"));
+    if (!sections.length) return;
+    const tabTop = categoryTabs.getBoundingClientRect().bottom;
+    const visibleSections = sections.map(section => {
+      const bounds = section.getBoundingClientRect();
+      return {
+        section,
+        visibleHeight: Math.max(0, Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, tabTop))
+      };
+    });
+    const current = visibleSections.reduce((mostVisible, entry) =>
+      entry.visibleHeight > mostVisible.visibleHeight ? entry : mostVisible
+    ).section;
+    activeCategory = current.dataset.menuCategory;
+    categoryTabs.querySelectorAll(".category-tab").forEach(tab => {
+      const active = tab.dataset.category === activeCategory;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-pressed", String(active));
+    });
   }
 
   function openCart() {
@@ -123,26 +158,17 @@
     if (!cart.getCount()) return;
     closeCart();
     renderSummary();
-    const missing = !String(config.whatsappNumber || "").trim();
-    const ordersDisabled = !config.ordersEnabled || !config.menuConfirmed;
-    const warning = document.getElementById("whatsappWarning");
-    warning.textContent = missing ? t("whatsappMissing") : ordersDisabled ? t("ordersDisabled") : "";
-    warning.hidden = !missing && !ordersDisabled;
-    document.getElementById("sendWhatsapp").disabled = missing || ordersDisabled;
     checkoutModal.hidden = false;
   }
   function closeCheckout() { checkoutModal.hidden = true; }
 
-  document.querySelectorAll(".category-tab").forEach(tab => tab.addEventListener("click", () => {
-    activeCategory = tab.dataset.category;
-    document.querySelectorAll(".category-tab").forEach(entry => {
-      entry.classList.toggle("active", entry === tab);
-      entry.setAttribute("aria-pressed", entry === tab ? "true" : "false");
-    });
-    renderMenu();
-  }));
+  categoryTabs.addEventListener("click", event => {
+    const tab = event.target.closest(".category-tab");
+    if (!tab || tab.hidden) return;
+    document.getElementById(`category-${tab.dataset.category}`).scrollIntoView({ behavior:"smooth", block:"start" });
+  });
 
-  menuGrid.addEventListener("click", event => {
+  menuSections.addEventListener("click", event => {
     const addButton = event.target.closest("[data-add]");
     if (addButton) {
       const product = menu.find(entry => entry.id === addButton.dataset.add);
@@ -150,9 +176,8 @@
       renderCart();
       openCart();
     }
-    const allergenButton = event.target.closest("[data-allergen]");
-    if (allergenButton) alert(t("allergenDraft"));
   });
+  window.addEventListener("scroll", () => window.requestAnimationFrame(updateActiveCategory), { passive:true });
 
   document.getElementById("openCart").addEventListener("click", openCart);
   document.getElementById("mobileCart").addEventListener("click", openCart);
@@ -253,7 +278,6 @@
   });
 
   applyTranslations();
-  document.getElementById("menuReviewNote").hidden = Boolean(config.menuConfirmed);
   renderMenu();
   renderCart();
 })();
