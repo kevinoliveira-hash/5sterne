@@ -7,12 +7,11 @@
 
   const menuSections = document.getElementById("menuSections");
   const categoryTabs = document.getElementById("categoryTabs");
+  const favouritesList = document.getElementById("favouritesList");
   const cartDrawer = document.getElementById("cartDrawer");
   const cartOverlay = document.getElementById("cartOverlay");
   const checkoutModal = document.getElementById("checkoutModal");
   const checkoutForm = document.getElementById("checkoutForm");
-  const primaryNavigation = document.getElementById("primaryNavigation");
-  const navToggle = document.getElementById("navToggle");
 
   function formatMoney(pence) {
     return new Intl.NumberFormat(config.locale || "en-GB", { style:"currency", currency:"GBP" }).format(pence / 100);
@@ -20,6 +19,33 @@
   function t(key) { return window.SterneTranslations[language][key] || key; }
   function productName(product) { return language === "pt" ? product.namePt : product.name; }
   function productDescription(product) { return language === "pt" ? product.descriptionPt : product.description; }
+  function applyTheme(theme, save = false) {
+    document.documentElement.dataset.theme = theme;
+    const themeToggle = document.getElementById("themeToggle");
+    themeToggle.setAttribute("aria-label", t(theme === "dark" ? "switchThemeLight" : "switchThemeDark"));
+    themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
+    if (save) localStorage.setItem("5sterne-theme", theme);
+  }
+
+  function updateStoreStatus() {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(new Date()).reduce((values, part) => {
+      values[part.type] = part.value;
+      return values;
+    }, {});
+    const minutes = Number(parts.hour) * 60 + Number(parts.minute);
+    const isOpen = ["Wed", "Thu", "Fri", "Sat", "Sun"].includes(parts.weekday)
+      && minutes >= 690 && minutes < 1140;
+    const label = isOpen ? "openNow" : "closed";
+    document.getElementById("storeStatusText").textContent = t(label);
+    document.getElementById("storeStatus").classList.toggle("is-open", isOpen);
+  }
+
   function categoryLabel(category) {
     const key = category === "mains" ? "categoryMains" : category === "sobremesa" ? "categoryDesserts" : "categoryDrinks";
     return t(key);
@@ -42,7 +68,27 @@
         node.textContent = translation;
       }
     });
+    document.querySelectorAll("[data-i18n-aria]").forEach(node => {
+      node.setAttribute("aria-label", t(node.dataset.i18nAria));
+    });
     document.getElementById("languageToggle").textContent = language === "en" ? "PT" : "EN";
+    applyTheme(document.documentElement.dataset.theme || "light");
+    updateStoreStatus();
+  }
+
+  function renderFavourites() {
+    const favourites = ["xtudo-burger", "coxinha", "pudim"]
+      .map(id => menu.find(product => product.id === id))
+      .filter(product => product && String(product.image || "").trim());
+    favouritesList.innerHTML = favourites.map(product => `
+      <article class="favourite-card">
+        <img src="${product.image}" alt="${productName(product)}" loading="lazy" width="64" height="64">
+        <div class="favourite-copy">
+          <h3>${productName(product)}</h3>
+          <span>${formatMoney(product.price)}</span>
+        </div>
+        <button class="add-button favourite-add" type="button" data-add="${product.id}" aria-label="${t("add")} ${productName(product)}">+</button>
+      </article>`).join("");
   }
 
   function renderMenu() {
@@ -67,9 +113,11 @@
           const imageShape = product.category === "drinks" ? "drink" : "food";
           return `<article class="product-card">
             <div class="product-info">
-              <h4>${productName(product)}</h4>
+              <div class="product-title-row">
+                <h4>${productName(product)}</h4>
+                <span class="product-price">${formatMoney(product.price)}</span>
+              </div>
               ${description ? `<p class="product-description">${description}</p>` : ""}
-              <span class="product-price">${formatMoney(product.price)}</span>
             </div>
             <div class="product-image ${imageShape}">
               <img src="${product.image}" alt="${productName(product)}" loading="lazy" width="${product.imageWidth}" height="${product.imageHeight}" decoding="async">
@@ -143,6 +191,7 @@
         <div class="cart-footer">
           <div class="subtotal"><span>${t("subtotal")}</span><strong>${formatMoney(cart.getSubtotal())}</strong></div>
           <button class="button button-primary" id="checkoutButton" type="button">${t("checkout")}</button>
+          <button class="clear-cart-button" id="clearCart" type="button">${t("clearCart")}</button>
         </div>`;
     }
   }
@@ -161,6 +210,10 @@
     checkoutModal.hidden = false;
   }
   function closeCheckout() { checkoutModal.hidden = true; }
+  function editOrder() {
+    closeCheckout();
+    openCart();
+  }
 
   categoryTabs.addEventListener("click", event => {
     const tab = event.target.closest(".category-tab");
@@ -168,12 +221,18 @@
     document.getElementById(`category-${tab.dataset.category}`).scrollIntoView({ behavior:"smooth", block:"start" });
   });
 
-  menuSections.addEventListener("click", event => {
+  document.addEventListener("click", event => {
     const addButton = event.target.closest("[data-add]");
     if (addButton) {
       const product = menu.find(entry => entry.id === addButton.dataset.add);
       cart.add(product);
       renderCart();
+      [addButton, document.getElementById("cartCount"), document.getElementById("mobileCart")].forEach(element => {
+        element.classList.remove("is-bumped");
+        void element.offsetWidth;
+        element.classList.add("is-bumped");
+        window.setTimeout(() => element.classList.remove("is-bumped"), 260);
+      });
       openCart();
     }
   });
@@ -184,20 +243,6 @@
   document.getElementById("closeCart").addEventListener("click", closeCart);
   cartOverlay.addEventListener("click", closeCart);
   document.getElementById("closeCheckout").addEventListener("click", closeCheckout);
-  navToggle.addEventListener("click", () => {
-    const expanded = navToggle.getAttribute("aria-expanded") === "true";
-    navToggle.setAttribute("aria-expanded", String(!expanded));
-    navToggle.textContent = expanded ? t("navToggle") : t("navClose");
-    navToggle.setAttribute("aria-label", expanded ? t("navOpenLabel") : t("navCloseLabel"));
-    primaryNavigation.classList.toggle("open", !expanded);
-  });
-  primaryNavigation.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-    navToggle.setAttribute("aria-expanded", "false");
-    navToggle.textContent = t("navToggle");
-    navToggle.setAttribute("aria-label", t("navOpenLabel"));
-    primaryNavigation.classList.remove("open");
-  }));
-
   document.getElementById("cartBody").addEventListener("click", event => {
     const quantityButton = event.target.closest("[data-quantity]");
     if (quantityButton) {
@@ -207,9 +252,12 @@
     }
     const removeButton = event.target.closest("[data-remove]");
     if (removeButton) { cart.remove(removeButton.dataset.remove); renderCart(); }
+    const clearButton = event.target.closest("#clearCart");
+    if (clearButton) { cart.clear(); renderCart(); }
     const checkoutButton = event.target.closest("#checkoutButton");
     if (checkoutButton) openCheckout();
   });
+  document.getElementById("editOrder").addEventListener("click", editOrder);
 
   document.querySelectorAll('input[name="fulfilment"]').forEach(input => input.addEventListener("change", () => {
     const delivery = input.value === "delivery";
@@ -241,15 +289,12 @@
   document.getElementById("languageToggle").addEventListener("click", () => {
     language = language === "en" ? "pt" : "en";
     applyTranslations();
-    navToggle.setAttribute("aria-label", navToggle.getAttribute("aria-expanded") === "true" ? t("navCloseLabel") : t("navOpenLabel"));
-    navToggle.textContent = navToggle.getAttribute("aria-expanded") === "true" ? t("navClose") : t("navToggle");
+    renderFavourites();
     renderMenu();
     renderCart();
   });
-  const whatsappNumber = String(config.whatsappNumber || "").replace(/\D/g, "");
-  document.querySelectorAll(".whatsapp-contact").forEach(link => {
-    if (whatsappNumber) link.href = `https://wa.me/${whatsappNumber}`;
-    else link.hidden = true;
+  document.getElementById("themeToggle").addEventListener("click", () => {
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
   });
 
   document.querySelectorAll(".whatsapp-quick").forEach(link => link.addEventListener("click", event => {
@@ -270,14 +315,13 @@
     if (event.key === "Escape") {
       closeCart();
       closeCheckout();
-      navToggle.setAttribute("aria-expanded", "false");
-      navToggle.textContent = t("navToggle");
-      navToggle.setAttribute("aria-label", t("navOpenLabel"));
-      primaryNavigation.classList.remove("open");
     }
   });
 
   applyTranslations();
+  renderFavourites();
   renderMenu();
   renderCart();
+  updateStoreStatus();
+  window.setInterval(updateStoreStatus, 60_000);
 })();

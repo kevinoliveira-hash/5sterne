@@ -13,6 +13,12 @@
   <meta property="og:image:alt" content="5 Sterne Brazilian Food Truck logo">
   <meta name="theme-color" content="#0b5d34">
   <link rel="icon" href="public/images/5sterne-logo.png">
+  <script>
+    const savedTheme = localStorage.getItem("5sterne-theme");
+    document.documentElement.dataset.theme = savedTheme === "light" || savedTheme === "dark"
+      ? savedTheme
+      : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -20,16 +26,19 @@
 
   <header class="site-header" id="top">
     <div class="header-inner">
-      <a class="brand" href="#top" aria-label="5 Sterne home">
-        <img src="public/images/5sterne-logo.png" alt="5 Sterne Brazilian Food Truck logo">
-      </a>
-      <button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation" aria-controls="primaryNavigation" aria-expanded="false" data-i18n="navToggle">Menu</button>
       <nav class="desktop-nav" id="primaryNavigation" aria-label="Primary navigation">
         <a href="#menu" data-i18n="navMenu">Menu</a>
         <a href="#about" data-i18n="navAbout">About</a>
         <a href="#allergens" data-i18n="navAllergens">Allergens</a>
       </nav>
       <div class="header-actions">
+        <button class="theme-button" id="themeToggle" type="button" aria-label="Switch to dark mode">
+          <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="sun-icon" cx="12" cy="12" r="4"></circle>
+            <path class="sun-icon" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+            <path class="moon-icon" d="M20.2 15.1A8.3 8.3 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"></path>
+          </svg>
+        </button>
         <button class="language-button" id="languageToggle" type="button" aria-label="Switch language">PT</button>
         <button class="cart-button" id="openCart" type="button" aria-label="Open shopping cart">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
@@ -47,22 +56,31 @@
         <div class="store-details">
           <h1 id="storeName" data-i18n="storeName">5 Sterne Brazilian Food Truck</h1>
           <p data-i18n="storeLocation">Brazilian · Cricklewood, London</p>
+          <span class="store-status" id="storeStatus" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="storeStatusText">Open now</span>
+          </span>
           <div class="store-links">
-            <a class="store-link whatsapp-quick" href="#" data-i18n="whatsappLink">WhatsApp</a>
-            <a class="store-link" href="https://www.instagram.com/5sternebrazilian_london/" target="_blank" rel="noreferrer">Instagram</a>
+            <a class="store-link whatsapp-quick" href="https://wa.me/447885630479">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.45 0 .07 5.38.07 12c0 2.12.56 4.2 1.62 6.03L0 24l6.12-1.61a11.97 11.97 0 0 0 5.94 1.51h.01c6.62 0 12-5.38 12-12 0-3.2-1.25-6.21-3.55-8.42ZM12.07 21.9h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.63.95.97-3.54-.24-.37a9.89 9.89 0 0 1-1.52-5.3c0-5.47 4.45-9.92 9.92-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 0 1 2.9 7.01c0 5.47-4.45 9.92-10 9.92Zm5.44-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.06-.18-.3-.02-.46.13-.61.13-.13.3-.35.44-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.03-.53-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.47 1.07 2.89 1.22 3.09.15.2 2.1 3.2 5.08 4.49.71.31 1.27.49 1.7.63.71.22 1.36.19 1.87.11.57-.08 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/></svg>
+              <span data-i18n="whatsappLink">WhatsApp</span>
+            </a>
+            <a class="store-link" href="https://www.instagram.com/5sternebrazilian_london/" target="_blank" rel="noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C20.8 2 22 3.2 22 7.8v8.4c0 4.6-1.2 5.8-5.8 5.8H7.8C3.2 22 2 20.8 2 16.2V7.8C2 3.2 3.2 2 7.8 2Zm0 2C4.3 4 4 4.3 4 7.8v8.4c0 3.5.3 3.8 3.8 3.8h8.4c3.5 0 3.8-.3 3.8-3.8V7.8c0-3.5-.3-3.8-3.8-3.8H7.8Zm4.2 3.3a4.7 4.7 0 1 1 0 9.4 4.7 4.7 0 0 1 0-9.4Zm0 2a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4Zm4.9-3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z"/></svg>
+              <span>Instagram</span>
+            </a>
             <a class="store-link" href="https://deliveroo.co.uk/menu/london/cricklewood/5-sterne-brazilian-food-truck-cricklewood-market-place" target="_blank" rel="noreferrer" data-i18n="deliveroo">Deliveroo</a>
           </div>
         </div>
       </div>
     </section>
 
+    <section class="favourites-section" aria-labelledby="favouritesTitle">
+      <h2 id="favouritesTitle" data-i18n="favouritesTitle">Our favourites</h2>
+      <div class="favourites-list" id="favouritesList"></div>
+    </section>
+
     <section class="menu-section" id="menu">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow" data-i18n="menuEyebrow">Our menu</p>
-          <h2 data-i18n="menuTitle">Taste of Brazil</h2>
-        </div>
-      </div>
       <nav class="category-tabs" id="categoryTabs" aria-label="Menu categories">
         <button class="category-tab active" type="button" aria-pressed="true" data-category="mains" data-i18n="categoryMains">MAINS</button>
         <button class="category-tab" type="button" aria-pressed="false" data-category="sobremesa" data-i18n="categoryDesserts">SOBREMESA</button>
@@ -71,45 +89,61 @@
       <div class="menu-sections" id="menuSections" aria-live="polite"></div>
     </section>
 
-    <section class="about-section" id="about">
-      <div>
-        <p class="eyebrow" data-i18n="aboutEyebrow">Brazil in London</p>
-        <h2 data-i18n="aboutTitle">Made for sharing</h2>
-      </div>
-      <div class="info-grid">
-        <article>
-          <span>01</span>
-          <h3 data-i18n="deliveryTitle">Delivery</h3>
-          <p data-i18n="deliveryCopy">Delivery availability, postcode coverage and fees are confirmed directly through WhatsApp.</p>
-        </article>
-        <article>
-          <span>02</span>
-          <h3 data-i18n="collectionTitle">Collection</h3>
-          <p data-i18n="collectionCopy">Collection is available from Cricklewood Market Place, London. Exact pickup instructions are confirmed before collection.</p>
-        </article>
-        <article>
-          <span>03</span>
-          <h3 data-i18n="contactTitle">Contact</h3>
-          <p><a href="https://www.instagram.com/5sternebrazilian_london/" target="_blank" rel="noreferrer">@5sternebrazilian_london</a></p>
-        </article>
+    <section class="about-section" id="about" aria-labelledby="aboutTitle">
+      <div class="about-card">
+        <h2 id="aboutTitle" data-i18n="aboutTitle">About us</h2>
+        <p data-i18n="aboutCopy">Homemade, fresh Brazilian food at Cricklewood Market Place, with orders for small and large events.</p>
+        <div class="about-details">
+          <div>
+            <h3 data-i18n="addressTitle">Address</h3>
+            <a href="https://www.google.com/maps/search/?api=1&amp;query=Cricklewood+Market+Place%2C+London+NW2+1ET" target="_blank" rel="noreferrer" data-i18n="addressText">Cricklewood Market Place, London NW2 1ET</a>
+          </div>
+          <div>
+            <h3 data-i18n="hoursTitle">Opening hours</h3>
+            <p data-i18n="hoursText">Wednesday to Sunday, 11:30–19:00; Monday and Tuesday closed.</p>
+          </div>
+        </div>
+        <div class="about-links">
+          <a class="social-link" href="https://wa.me/447885630479" target="_blank" rel="noreferrer" data-i18n-aria="whatsappLink">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.45 0 .07 5.38.07 12c0 2.12.56 4.2 1.62 6.03L0 24l6.12-1.61a11.97 11.97 0 0 0 5.94 1.51h.01c6.62 0 12-5.38 12-12 0-3.2-1.25-6.21-3.55-8.42ZM12.07 21.9h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.63.95.97-3.54-.24-.37a9.89 9.89 0 0 1-1.52-5.3c0-5.47 4.45-9.92 9.92-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 0 1 2.9 7.01c0 5.47-4.45 9.92-10 9.92Zm5.44-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.06-.18-.3-.02-.46.13-.61.13-.13.3-.35.44-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.03-.53-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.47 1.07 2.89 1.22 3.09.15.2 2.1 3.2 5.08 4.49.71.31 1.27.49 1.7.63.71.22 1.36.19 1.87.11.57-.08 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/></svg>
+            <span data-i18n="whatsappLink">WhatsApp</span>
+          </a>
+          <a class="social-link" href="https://www.instagram.com/5sternebrazilian_london/" target="_blank" rel="noreferrer" data-i18n-aria="instagramLink">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C20.8 2 22 3.2 22 7.8v8.4c0 4.6-1.2 5.8-5.8 5.8H7.8C3.2 22 2 20.8 2 16.2V7.8C2 3.2 3.2 2 7.8 2Zm0 2C4.3 4 4 4.3 4 7.8v8.4c0 3.5.3 3.8 3.8 3.8h8.4c3.5 0 3.8-.3 3.8-3.8V7.8c0-3.5-.3-3.8-3.8-3.8H7.8Zm4.2 3.3a4.7 4.7 0 1 1 0 9.4 4.7 4.7 0 0 1 0-9.4Zm0 2a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4Zm4.9-3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z"/></svg>
+            <span>Instagram</span>
+          </a>
+        </div>
       </div>
     </section>
 
-    <section class="allergen-section" id="allergens">
-      <p class="eyebrow" data-i18n="allergensEyebrow">Food information</p>
-      <h2 data-i18n="allergensTitle">Allergens</h2>
-      <p data-i18n="allergensCopy">Allergen information must be confirmed with the business before ordering. Please mention any allergies in your WhatsApp order.</p>
+    <section class="service-section">
+      <div class="service-info">
+        <article class="service-item">
+          <h3 data-i18n="deliveryTitle">Delivery</h3>
+          <p data-i18n="deliveryCopy">Delivery availability, postcode coverage and fees are confirmed directly through WhatsApp.</p>
+        </article>
+        <article class="service-item">
+          <h3 data-i18n="collectionTitle">Collection</h3>
+          <p data-i18n="collectionCopy">Collection is available from Cricklewood Market Place, London. Exact pickup instructions are confirmed before collection.</p>
+        </article>
+        <article class="service-item allergen-item" id="allergens">
+          <h3 data-i18n="allergensTitle">Allergens</h3>
+          <p data-i18n="allergensCopy">Allergen information must be confirmed with the business before ordering. Please mention any allergies in your WhatsApp order.</p>
+        </article>
+      </div>
     </section>
   </main>
 
   <footer>
-    <img src="public/images/5sterne-logo.png" alt="5 Sterne">
-    <p>5 Sterne Brazilian Food Truck · Cricklewood, London</p>
-    <div class="footer-links">
-      <a href="https://www.instagram.com/5sternebrazilian_london/" target="_blank" rel="noreferrer">Instagram</a>
-      <a href="https://deliveroo.co.uk/menu/london/cricklewood/5-sterne-brazilian-food-truck-cricklewood-market-place" target="_blank" rel="noreferrer">Deliveroo</a>
-      <a class="whatsapp-contact" href="#" target="_blank" rel="noreferrer">WhatsApp</a>
+    <div class="footer-socials" data-i18n-aria="socialLinksLabel">
+      <a href="https://wa.me/447885630479" target="_blank" rel="noreferrer" data-i18n-aria="whatsappLink">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.45 0 .07 5.38.07 12c0 2.12.56 4.2 1.62 6.03L0 24l6.12-1.61a11.97 11.97 0 0 0 5.94 1.51h.01c6.62 0 12-5.38 12-12 0-3.2-1.25-6.21-3.55-8.42ZM12.07 21.9h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.63.95.97-3.54-.24-.37a9.89 9.89 0 0 1-1.52-5.3c0-5.47 4.45-9.92 9.92-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 0 1 2.9 7.01c0 5.47-4.45 9.92-10 9.92Zm5.44-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.06-.18-.3-.02-.46.13-.61.13-.13.3-.35.44-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.03-.53-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.47 1.07 2.89 1.22 3.09.15.2 2.1 3.2 5.08 4.49.71.31 1.27.49 1.7.63.71.22 1.36.19 1.87.11.57-.08 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/></svg>
+      </a>
+      <a href="https://www.instagram.com/5sternebrazilian_london/" target="_blank" rel="noreferrer" data-i18n-aria="instagramLink">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C20.8 2 22 3.2 22 7.8v8.4c0 4.6-1.2 5.8-5.8 5.8H7.8C3.2 22 2 20.8 2 16.2V7.8C2 3.2 3.2 2 7.8 2Zm0 2C4.3 4 4 4.3 4 7.8v8.4c0 3.5.3 3.8 3.8 3.8h8.4c3.5 0 3.8-.3 3.8-3.8V7.8c0-3.5-.3-3.8-3.8-3.8H7.8Zm4.2 3.3a4.7 4.7 0 1 1 0 9.4 4.7 4.7 0 0 1 0-9.4Zm0 2a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4Zm4.9-3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z"/></svg>
+      </a>
     </div>
+    <p data-i18n="copyright">© 2026 5 Sterne Brazilian Food Truck. All rights reserved.</p>
   </footer>
 
   <div class="cart-overlay" id="cartOverlay" hidden></div>
@@ -157,6 +191,7 @@
           <p>Cricklewood Market Place, London</p>
         </div>
         <div class="order-summary" id="orderSummary"></div>
+        <button class="button button-secondary edit-order-button" id="editOrder" type="button" data-i18n="editOrder">Edit order</button>
         <button class="button button-primary checkout-button" id="sendWhatsapp" type="submit" data-i18n="sendWhatsapp">SEND ORDER ON WHATSAPP</button>
       </form>
     </div>
