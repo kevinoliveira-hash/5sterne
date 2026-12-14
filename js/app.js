@@ -173,24 +173,39 @@
     document.getElementById("mobileCart").hidden = count === 0;
 
     if (!items.length) {
-      document.getElementById("cartBody").innerHTML = `<div class="empty-cart"><p>${t("emptyCart")}</p></div>`;
+      document.getElementById("cartBody").innerHTML = `
+        <div class="empty-cart">
+          <p>${t("emptyCart")}</p>
+          <button class="button button-secondary" id="continueShopping" type="button">${t("continueShopping")}</button>
+        </div>`;
     } else {
-      document.getElementById("cartBody").innerHTML = items.map(item => `
+      document.getElementById("cartBody").innerHTML = items.map(item => {
+        const product = menu.find(entry => entry.id === item.id);
+        const name = language === "pt" ? item.namePt : item.name;
+        return `
         <article class="cart-item">
-          <div>
-            <h3>${language === "pt" ? item.namePt : item.name}</h3>
-            <div class="quantity-controls">
-              <button type="button" data-quantity="${item.id}" data-change="-1" aria-label="Decrease">−</button>
-              <strong>${item.quantity}</strong>
-              <button type="button" data-quantity="${item.id}" data-change="1" aria-label="Increase">+</button>
+          <img class="cart-item-image" src="${product.image}" alt="" width="56" height="56">
+          <div class="cart-item-details">
+            <div class="cart-item-heading">
+              <div><h3>${name}</h3><span class="cart-item-unit-price">${formatMoney(item.price)} ${t("each")}</span></div>
+              <strong class="cart-item-price">${formatMoney(item.price * item.quantity)}</strong>
             </div>
-            <button class="remove-item" type="button" data-remove="${item.id}">${t("remove")}</button>
+            <div class="cart-item-actions">
+              <div class="quantity-controls" aria-label="${t("quantity")}">
+                <button type="button" data-quantity="${item.id}" data-change="-1" aria-label="${t("decrease")} ${name}">−</button>
+                <output aria-live="polite">${item.quantity}</output>
+                <button type="button" data-quantity="${item.id}" data-change="1" aria-label="${t("increase")} ${name}">+</button>
+              </div>
+              <button class="remove-item" type="button" data-remove="${item.id}" aria-label="${t("remove")} ${name}">${t("remove")}</button>
+            </div>
           </div>
-          <span class="cart-item-price">${formatMoney(item.price * item.quantity)}</span>
-        </article>`).join("") + `
+        </article>`;
+      }).join("") + `
         <div class="cart-footer">
+          <button class="button button-secondary continue-shopping" id="continueShopping" type="button">${t("continueShopping")}</button>
           <div class="subtotal"><span>${t("subtotal")}</span><strong>${formatMoney(cart.getSubtotal())}</strong></div>
-          <button class="button button-primary" id="checkoutButton" type="button">${t("checkout")}</button>
+          <button class="button button-primary" id="checkoutButton" type="button" ${config.ordersEnabled && config.menuConfirmed ? "" : "disabled"}>${t("checkout")}</button>
+          ${config.ordersEnabled && config.menuConfirmed ? "" : `<p class="checkout-disabled-note">${t("ordersDisabled")}</p>`}
           <button class="clear-cart-button" id="clearCart" type="button">${t("clearCart")}</button>
         </div>`;
     }
@@ -204,7 +219,7 @@
   }
 
   function openCheckout() {
-    if (!cart.getCount()) return;
+    if (!cart.getCount() || !config.ordersEnabled || !config.menuConfirmed) return;
     closeCart();
     renderSummary();
     checkoutModal.hidden = false;
@@ -247,11 +262,18 @@
     const quantityButton = event.target.closest("[data-quantity]");
     if (quantityButton) {
       const item = cart.getItems().find(entry => entry.id === quantityButton.dataset.quantity);
-      cart.setQuantity(item.id, item.quantity + Number(quantityButton.dataset.change));
-      renderCart();
+      if (item) {
+        cart.setQuantity(item.id, item.quantity + Number(quantityButton.dataset.change));
+        renderCart();
+      }
     }
     const removeButton = event.target.closest("[data-remove]");
     if (removeButton) { cart.remove(removeButton.dataset.remove); renderCart(); }
+    const continueButton = event.target.closest("#continueShopping");
+    if (continueButton) {
+      closeCart();
+      document.getElementById("menu").scrollIntoView({ behavior:"smooth", block:"start" });
+    }
     const clearButton = event.target.closest("#clearCart");
     if (clearButton) { cart.clear(); renderCart(); }
     const checkoutButton = event.target.closest("#checkoutButton");
@@ -268,7 +290,7 @@
 
   checkoutForm.addEventListener("submit", event => {
     event.preventDefault();
-    if (!cart.getCount()) return;
+    if (!cart.getCount() || !config.ordersEnabled || !config.menuConfirmed) return;
     const data = new FormData(checkoutForm);
     const details = {
       customerName: String(data.get("customerName") || "").trim(),
